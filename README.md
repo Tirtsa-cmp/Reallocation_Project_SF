@@ -1,61 +1,153 @@
-# Salesforce DX Project
-
-Salesforce DX is a development approach that brings source-driven development, team collaboration, and continuous integration to the Salesforce Platform. Instead of working directly in an org through a web browser, you work with metadata as source files in a local DX project, track changes in version control, and deploy through automated processes.
-
-This project template gets you started with the tools and structure you need to build Salesforce applications using source control, scratch orgs, and the Salesforce CLI.
-
-## Prerequisites
-
-Before you start, make sure you have:
-
-- **Salesforce CLI** - Download from [developer.salesforce.com/tools/salesforcecli](https://developer.salesforce.com/tools/salesforcecli). See [Install Salesforce CLI](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_install_cli.htm) for details.
-- **VS Code with Salesforce Extension Pack** - See [Installation Instructions](https://developer.salesforce.com/docs/platform/sfvscode-extensions/guide/install.html) for details. Includes the Agentforce Vibes extension.
-- **A development org** - Sign up for a free Developer Edition org [here](https://developer.salesforce.com/signup).
-- **Dev Hub enabled** (optional, required to create scratch orgs) - You can enable Dev Hub in your development org under Setup > Dev Hub.  See [Provide Developers Access to Salesforce DX Tools](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_setup_dx_tools.htm).
-
-## Project Structure
-
-Your DX project follows this structure:
-
-- **`force-app/main/default/`** - Your metadata source files live in this default package directory. You can configure additional package directories in the `sfdx-project.json` file.
-- **`config/`** - Scratch org definitions and project settings
-- **`scripts/`** - Automation scripts for common tasks
-- **`sfdx-project.json`** - Project manifest that defines package directories, namespace, API version, and other project-level settings
-
-See [Salesforce DX Project Configuration](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_ws_config.htm).
-
-## Get Started
-
-Ready to start developing? The [Get Started with Salesforce DX](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_get_started_dx.htm) guide walks you through your first project, from creating a scratch org to creating a simple Apex class or LWC to deploying your code to a sandbox.
-
-## Common Salesforce CLI Commands
-
-Here are common CLI commands that you'll use the most:
-
-- `sf org login web`: Authorize an org
-- `sf org open`: Open your org in a browser
-- `sf org create scratch`: Create a scratch org
-- `sf project deploy start`: Deploy metadata to your org
-- `sf project retrieve start`: Retrieve metadata from your org
-- `sf template generate <artifact>`: Scaffold new components, such as Apex classes and triggers, LWC components, Lightning apps, and more
-- `sf apex <command>`: Run Apex tests, run anonymous Apex blocks, and view logs
-- `sf data <command>`: Work with test data
-- `sf alias <command>`: Manage org aliases
-- `sf config <command>`: Configure CLI settings
-
-## Use Agentforce Vibes to Build Lightning Apps
-
-Transform your ideas into custom Lightning apps that extend CRM workflows directly in Lightning Experience. Through natural conversations with Agentforce Vibes, implement custom objects and fields, complex business logic, and dynamic UI components. See [Build a Lightning App Using Agentforce Vibes](https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/lexapp-overview.html).
-
-## Additional Resources
-
-- [Agentforce Vibes Developer Guide](https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/einstein-overview.html)
-- [Salesforce CLI Installation Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_intro.htm)
-- [Salesforce DX Developer Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/)
-- [Salesforce CLI Command Reference](https://developer.salesforce.com/docs/atlas.en-us.sfdx_cli_reference.meta/sfdx_cli_reference/)
-- [Salesforce CLI Plugin Development Guide](https://developer.salesforce.com/docs/platform/salesforce-cli-plugin/guide/conceptual-overview.html)
-- [Salesforce VS Code Extensions Documentation](https://developer.salesforce.com/tools/vscode/)
-
+# Reallocation module
+ 
+A Salesforce app to transfer clients from one sales associate (SA) to another. Internship capstone project.
+ 
+> **Status:** work in progress. Sections marked `TODO` are filled in as the project advances.
+ 
+## Table of contents
+ 
+- [Overview](#overview)
+- [Features](#features)
+- [Business rules](#business-rules)
+- [Data model](#data-model)
+- [Architecture](#architecture)
+- [Getting started](#getting-started)
+- [Tests](#tests)
+- [Project structure](#project-structure)
+- [Decisions and open questions](#decisions-and-open-questions)
+- [Progress](#progress)
+ 
+## Overview
+ 
+In clienteling, each client is assigned to a sales associate (SA), who is responsible for that client. A **reallocation** is the transfer of a client from one SA to another in the system.
+ 
+The app has two modes:
+ 
+- **Single client reallocation:** pick SAs, see their clients, choose the clients to move and the new SA.
+- **Mass reallocation (bonus):** work on segments instead of client names, and choose how many clients each SA receives.
+ 
+## Features
+ 
+### Single client reallocation
+ 
+- [ ] Scope selection: country > store > SA (multiple selection)
+- [ ] Client search result table, 50 rows at a time with infinite scroll
+- [ ] Filters: name or client id, country, main store, segment, exclude clients reallocated in the last 3 days
+- [ ] New SA panel with one card per SA and a clients-by-segment donut
+- [ ] Select all clients, including those not yet loaded
+- [ ] Save footer, confirmation modal, success or error toast
+- [ ] Reallocation request records kept as history
+ 
+### Mass reallocation (bonus)
+ 
+- [ ] Scope selection for current and new SAs
+- [ ] Table SA x client segment with editable cells
+- [ ] Automatic recalculation of the other cells in the column
+- [ ] Confirmation modal and result toast
+ 
+## Business rules
+ 
+- A client has one main SA and one main store.
+- The table loads **50 rows** first, then 50 more when the user scrolls to the bottom.
+- The header checkbox selects **all** matching clients: the server runs the query again.
+- The Save button is available only once clients **and** a new SA are selected.
+- Segments: Super Elite, Elite, VVIC, VIC, VGC, GC, Prospect, Inactive.
+- Project decision: a **top client** is a client whose segment is Elite or Super Elite.
+- Mass mode, as shown in the demo video:
+  - the total of each segment column never changes;
+  - an edited cell is locked;
+  - the other cells share the remainder equally;
+  - an entry that breaks the column total is refused.
+ 
 ## Data model
-
-See the [data model diagram](docs/data-model.md).
+ 
+Diagram and details: [docs/data-model.md](docs/data-model.md).
+ 
+| Object | Purpose |
+| --- | --- |
+| `Account` (Person Account) | The client, with `Segment__c`, `Main_Store__c`, `Main_SA__c` |
+| `Store__c` | A store, with zone, country and a unique store code |
+| `User__c` | A sales associate (stands in for real users, see decisions) |
+| `Reallocation_Request__c` | History of one client transfer, with its status |
+ 
+## Architecture
+ 
+**Planned Lightning Web Components** (from the project brief):
+ 
+| Component | Role |
+| --- | --- |
+| `headerCard` | Reusable header |
+| `multiselect` | Searchable multiple selection |
+| `modal` | Confirmation dialog |
+| `saCard` | One SA with client count |
+ 
+TODO: complete with the final component tree, the Apex classes and how they interact.
+ 
+**Also used:** Custom Metadata Type, Custom Labels, a custom Tab, a Static Resource (Chart.js for the donut).
+ 
+## Getting started
+ 
+### Prerequisites
+ 
+- A Salesforce org (Developer Edition or playground)
+- Person Accounts enabled, with at least one business Account record type
+- [Salesforce CLI](https://developer.salesforce.com/tools/salesforcecli)
+- VS Code with the Salesforce Extension Pack
+- Git and Node.js
+ 
+### Install
+ 
+```bash
+git clone <repository-url>
+cd <project-folder>
+sf org login web --alias <org-alias>
+sf project deploy start --target-org <org-alias>
+sf org open --target-org <org-alias>
+```
+ 
+TODO: permission set assignment, test data script, how to open the app.
+ 
+## Tests
+ 
+TODO: Apex test command and coverage, Jest tests if added.
+ 
+## Project structure
+ 
+```
+force-app/main/default/   Salesforce metadata (objects, classes, components)
+docs/                     Documentation and diagrams
+```
+ 
+## Decisions and open questions
+ 
+**Decisions**
+ 
+| Decision | Reason |
+| --- | --- |
+| Clients are Person Accounts | Project brief and kick-off notes |
+| SAs are `User__c` records | Too few user licenses in the org |
+| `Store_Code__c` on `User__c` is a formula | Avoids a duplicated value next to the store lookup |
+| Store naming (`Store`, not `Boutique`) | Project naming convention |
+| Chinese-speaking filter not built | Not useful for this project |
+ 
+**Open questions**
+ 
+- Which client identifier to show and search, now that `External Id` is removed?
+- Should the VGC+ segment be added?
+- Should the nationality and spend columns be built?
+ 
+## Progress
+ 
+- [x] Data model created in the org
+- [x] Person Accounts enabled
+- [ ] Data model in Git
+- [ ] Single reallocation
+- [ ] Tests
+- [ ] Mass reallocation (bonus)
+ 
+## Author
+ 
+Tirtsa
+ 
+Do not commit real client data.
+ 
