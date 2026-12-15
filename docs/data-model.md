@@ -16,6 +16,7 @@ erDiagram
   }
   User__c {
     text Name
+    text Full_Name__c
     lookup Store__c FK
     formula Store_Code__c
   }
