@@ -81,7 +81,15 @@ Diagram and details: [docs/data-model.md](docs/data-model.md).
 | `modal` | Confirmation dialog |
 | `saCard` | One SA with client count |
  
-TODO: complete with the final component tree, the Apex classes and how they interact.
+**Apex classes**, each with one role:
+ 
+| Class | Role |
+| --- | --- |
+| `ReallocationSelector` | All SOQL queries, run in user mode |
+| `ReallocationService` | Business logic: turns records into options for the multiselect |
+| `ReallocationController` | Methods called by the components (to do) |
+ 
+TODO: complete with the final component tree and how the components interact.
  
 **Also used:** Custom Metadata Type, Custom Labels, a custom Tab, a Static Resource (Chart.js for the donut).
  
@@ -105,18 +113,33 @@ sf project deploy start --target-org <org-alias>
 sf org open --target-org <org-alias>
 ```
  
-TODO: permission set assignment, test data script, how to open the app.
+### Demo data
+ 
+The script creates 49 stores in 33 countries, 200 sales associates and 500 clients. It is re-runnable: it deletes the previous demo data first.
+ 
+```bash
+sf apex run --file scripts/apex/createTestData.apex --target-org <org-alias>
+```
+ 
+TODO: permission set assignment, how to open the app.
  
 ## Tests
-
-sf apex run test --class-names ReallocationSelectorTest --result-format human --code-coverage --wait 10 --target-org <org-alias>
-
-Current coverage: ReallocationSelector 100%.
+ 
+```bash
+sf apex run test --test-level RunLocalTests --result-format human --code-coverage --wait 10 --target-org <org-alias>
+```
+ 
+Current coverage: 100% (org wide).
+ 
+Test classes: `ReallocationSelectorTest`, `ReallocationServiceTest`.
+ 
+TODO: Jest tests if added.
  
 ## Project structure
  
 ```
 force-app/main/default/   Salesforce metadata (objects, classes, components)
+scripts/apex/             Demo data script
 docs/                     Documentation and diagrams
 ```
  
@@ -131,6 +154,9 @@ docs/                     Documentation and diagrams
 | `Store_Code__c` on `User__c` is a formula | Avoids a duplicated value next to the store lookup |
 | Store naming (`Store`, not `Boutique`) | Project naming convention |
 | Chinese-speaking filter not built | Not useful for this project |
+| Apex split into Controller, Service and Selector | One role per class, easier to test and to explain |
+| Queries run in user mode (`WITH USER_MODE`) | Salesforce best practice: permissions are enforced |
+| Demo data created with an Apex script | Links between stores, SAs and clients are set in memory, and the script can be re-run |
  
 **Open questions**
  
@@ -142,7 +168,11 @@ docs/                     Documentation and diagrams
  
 - [x] Data model created in the org
 - [x] Person Accounts enabled
-- [ ] Data model in Git
+- [x] Data model in Git
+- [x] Demo data script
+- [x] `ReallocationSelector` and `ReallocationService`, with tests
+- [ ] `ReallocationController`
+- [ ] Scope selection screen
 - [ ] Single reallocation
 - [ ] Tests
 - [ ] Mass reallocation (bonus)
