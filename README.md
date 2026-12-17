@@ -126,12 +126,12 @@ TODO: permission set assignment, how to open the app.
 ## Tests
  
 ```bash
-sf apex run test --test-level RunLocalTests --result-format human --code-coverage --wait 10 --target-org <org-alias>
+sf apex run test --test-level RunLocalTests --result-format human --code-coverage --wait 10 --target-org 
 ```
  
 Current coverage: 100% (org wide).
  
-Test classes: `ReallocationSelectorTest`, `ReallocationServiceTest`.
+Test classes: `ReallocationSelectorTest`, `ReallocationServiceTest`,`ReallocationControllerTest`.
  
 TODO: Jest tests if added.
  
@@ -171,7 +171,7 @@ docs/                     Documentation and diagrams
 - [x] Data model in Git
 - [x] Demo data script
 - [x] `ReallocationSelector` and `ReallocationService`, with tests
-- [ ] `ReallocationController`
+- [x] `ReallocationController`, with tests
 - [ ] Scope selection screen
 - [ ] Single reallocation
 - [ ] Tests
