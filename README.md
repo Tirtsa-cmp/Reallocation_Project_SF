@@ -108,8 +108,10 @@ sf org open --target-org <org-alias>
 TODO: permission set assignment, test data script, how to open the app.
  
 ## Tests
- 
-TODO: Apex test command and coverage, Jest tests if added.
+
+sf apex run test --class-names ReallocationSelectorTest --result-format human --code-coverage --wait 10 --target-org <org-alias>
+
+Current coverage: ReallocationSelector 100%.
  
 ## Project structure
  
