@@ -1,0 +1,82 @@
+<template>
+  <div
+    class="slds-form-element"
+    onclick={handleInsideClick}
+    onkeydown={handleKeydown}
+  >
+    <span class="slds-form-element__label">{label}</span>
+    <div class="slds-form-element__control">
+      <div class={triggerClass}>
+        <button
+          type="button"
+          class="slds-button slds-button_neutral slds-size_1-of-1 slds-grid slds-grid_align-spread"
+          data-id="toggle"
+          aria-haspopup="listbox"
+          aria-expanded={isOpen}
+          disabled={disabled}
+          onclick={handleToggle}
+        >
+          <span class="slds-truncate">{summary}</span>
+          <lightning-icon
+            icon-name="utility:down"
+            size="xx-small"
+            alternative-text="Open the list"
+          ></lightning-icon>
+        </button>
+
+        <div lwc:if={isOpen} class="slds-dropdown slds-dropdown_fluid">
+          <div class="slds-p-around_x-small">
+            <lightning-input
+              type="search"
+              variant="label-hidden"
+              label="Search"
+              placeholder="Type your search here"
+              data-id="search"
+              value={searchTerm}
+              onchange={handleSearch}
+            ></lightning-input>
+          </div>
+
+          <div
+            class="slds-grid slds-grid_align-spread slds-p-horizontal_small slds-p-bottom_x-small"
+          >
+            <button
+              type="button"
+              class="slds-button"
+              data-id="select-all"
+              onclick={handleSelectAll}
+            >
+              Select All
+            </button>
+            <button
+              type="button"
+              class="slds-button"
+              data-id="deselect-all"
+              onclick={handleDeselectAll}
+            >
+              Deselect All
+            </button>
+          </div>
+
+          <ul class="slds-scrollable_y list" role="listbox">
+            <template for:each={rows} for:item="row">
+              <li
+                key={row.value}
+                class="slds-p-horizontal_small"
+                data-role="item"
+                data-label={row.label}
+              >
+                <lightning-input
+                  type="checkbox"
+                  label={row.label}
+                  data-value={row.value}
+                  onchange={handleToggleRow}
+                ></lightning-input>
+              </li>
+            </template>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
