@@ -72,17 +72,11 @@ export default class Multiselect extends LightningElement {
     const labels = this._rows
       .filter((row) => this.selection.includes(row.value))
       .map((row) => row.label);
-    return labels.length ? labels.join("; ") : this.placeholder;
+    return labels.length > 0 ? labels.join("; ") : this.placeholder;
   }
 
   get normalizedTerm() {
     return this.searchTerm.trim().toLowerCase();
-  }
-
-  get visibleValues() {
-    return this._rows
-      .filter((row) => row.label.toLowerCase().includes(this.normalizedTerm))
-      .map((row) => row.value);
   }
 
   handleInsideClick() {
@@ -117,18 +111,16 @@ export default class Multiselect extends LightningElement {
     this.notifyChange();
   }
 
-  /** Selects the rows that match the search; all rows when the search is empty. */
+  /** Selects all the rows. */
   handleSelectAll() {
-    this.selection = [...new Set([...this.selection, ...this.visibleValues])];
+    this.selection = this._rows.map((row) => row.value);
     this.notifyChange();
   }
 
-  /** Deselects the rows that match the search; all rows when the search is empty. */
+  /** Deselects all the rows. */
   handleDeselectAll() {
-    const visible = this.visibleValues;
-    this.selection = this.selection.filter(
-      (selected) => !visible.includes(selected)
-    );
+    this.selection = [];
+
     this.notifyChange();
   }
 

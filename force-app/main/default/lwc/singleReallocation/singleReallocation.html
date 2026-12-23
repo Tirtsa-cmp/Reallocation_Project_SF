@@ -1,0 +1,55 @@
+<template>
+  <lightning-card title="Single Reallocation">
+    <div class="slds-p-horizontal_medium">
+      <div class="slds-grid slds-gutters">
+        <div class="slds-col">
+          <c-multiselect
+            component-id="country"
+            label="Country"
+            placeholder="All Countries"
+            rows={countryOptions.data}
+            onchange={handleCountryChange}
+          ></c-multiselect>
+        </div>
+        <div class="slds-col">
+          <c-multiselect
+            component-id="store"
+            label="Store"
+            placeholder="All Stores"
+            rows={storeOptions.data}
+            disabled={isStoreDisabled}
+            onchange={handleStoreChange}
+          ></c-multiselect>
+        </div>
+        <div class="slds-col">
+          <c-multiselect
+            component-id="sa"
+            label="Sales Associate"
+            placeholder="All SAs"
+            rows={saOptions.data}
+            disabled={isSaDisabled}
+            onchange={handleSaChange}
+          ></c-multiselect>
+        </div>
+      </div>
+
+      <lightning-button
+        class="slds-m-top_small"
+        label="Search Clients"
+        disabled={isSearchDisabled}
+        onclick={handleSearch}
+      ></lightning-button>
+
+      <c-sr-result clients={clients}></c-sr-result>
+
+      <!-- Temporary: shows how many items are selected. Remove later. -->
+      <p class="slds-m-top_small">
+        Countries: {selectedCountries.length} | Stores: {selectedStores.length}
+        | SAs: {selectedSas.length} | Clients: {clients.length}
+      </p>
+      <template if:true={hasMore}>
+        <span class="slds-badge slds-theme_info">Has more</span>
+      </template>
+    </div>
+  </lightning-card>
+</template>

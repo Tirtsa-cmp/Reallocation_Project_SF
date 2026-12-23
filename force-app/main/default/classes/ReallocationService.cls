@@ -1,68 +1,141 @@
 /**
  * @description Business logic of the Reallocation module.
- * It turns the records returned by ReallocationSelector into options for the
- * multiselect component. It never runs a query itself.
+ * It turns the records returned by ReallocationSelector into options or rows
+ * for LWC components. It never runs a query itself.
  */
 public with sharing class ReallocationService {
+  public static final Integer PAGE_SIZE = 50;
 
-    /**
-     * @description One choice in a multiselect: what is displayed (label)
-     * and what is sent back when it is selected (value).
-     */
-    public class Option {
-        @AuraEnabled public String label;
-        @AuraEnabled public String value;
+  /**
+   * @description One choice in a multiselect: what is displayed (label)
+   * and what is sent back when it is selected (value).
+   */
+  public class Option {
+    @AuraEnabled
+    public String label { get; set; }
+    @AuraEnabled
+    public String value { get; set; }
 
-        public Option(String label, String value) {
-            this.label = label;
-            this.value = value;
-        }
+    public Option() {
     }
 
-    /**
-     * @description Builds the country options.
-     * The label is the country name read from the picklist; if the name is
-     * unknown, the code is shown instead so that no country disappears.
-     * @return One option per country that has a store
-     */
-    public static List<Option> getCountryOptions() {
-        Map<String, String> countryNames = new Map<String, String>();
-        for (PicklistEntry entry : Store__c.Country__c.getDescribe().getPicklistValues()) {
-            countryNames.put(entry.getValue(), entry.getLabel());
-        }
+    public Option(String label, String value) {
+      this.label = label;
+      this.value = value;
+    }
+  }
 
-        List<Option> options = new List<Option>();
-        for (String code : ReallocationSelector.getStoreCountries()) {
-            String label = countryNames.containsKey(code) ? countryNames.get(code) : code;
-            options.add(new Option(label, code));
-        }
-        return options;
+  public class ClientRow {
+    @AuraEnabled
+    public Id id;
+    @AuraEnabled
+    public String name;
+    @AuraEnabled
+    public String segment;
+    @AuraEnabled
+    public String mainStoreName;
+    @AuraEnabled
+    public String mainSaName;
+    @AuraEnabled
+    public Id mainSaId;
+    @AuraEnabled
+    public Id mainStoreId;
+    public ClientRow() {
+    }
+  }
+  public class ClientPage {
+    @AuraEnabled
+    public List<ClientRow> rows;
+    @AuraEnabled
+    public Boolean hasMore;
+
+    public ClientPage(List<ClientRow> rows, Boolean hasMore) {
+      this.rows = rows;
+      this.hasMore = hasMore;
+    }
+  }
+
+  public static ClientPage getClients(List<Id> saIds, Id lastId) {
+    if (saIds == null || saIds.isEmpty()) {
+      return new ClientPage(new List<ClientRow>(), false);
     }
 
-    /**
-     * @description Builds the store options for the selected countries.
-     * @param countryCodes Country codes (ISO 3); an empty list returns no option
-     * @return One option per store: label is the store name, value is its Id
-     */
-    public static List<Option> getStoreOptions(List<String> countryCodes) {
-        List<Option> options = new List<Option>();
-        for (Store__c store : ReallocationSelector.getStores(countryCodes)) {
-            options.add(new Option(store.Name, store.Id));
-        }
-        return options;
+    List<Account> records = ReallocationSelector.getClients(
+      saIds,
+      lastId,
+      PAGE_SIZE + 1
+    );
+    Boolean hasMore = records.size() > PAGE_SIZE;
+
+    if (hasMore) {
+      records.remove(records.size() - 1);
     }
 
-    /**
-     * @description Builds the sales associate options for the selected stores.
-     * The label is the Name field of the SA.
-     * @param storeIds Ids of the stores; an empty list returns no option
-     * @return One option per SA: label is the SA name, value is its Id
-     */
-    public static List<Option> getSalesAssociateOptions(List<Id> storeIds) {
-        List<Option> options = new List<Option>();
-        for (User__c sa : ReallocationSelector.getSalesAssociates(storeIds)) {
-            options.add(new Option(sa.Name, sa.Id));
-        }
-        return options;
+    List<ClientRow> rows = new List<ClientRow>();
+    for (Account acc : records) {
+      ClientRow row = new ClientRow();
+      row.id = acc.Id;
+      row.name = acc.Name;
+      row.segment = acc.Segment__c;
+      row.mainStoreId = acc.Main_Store__c;
+      row.mainStoreName = acc.Main_Store__r?.Name;
+      row.mainSaId = acc.Main_SA__c;
+      row.mainSaName = acc.Main_SA__r?.Name;
+      rows.add(row);
     }
+
+    return new ClientPage(rows, hasMore);
+  }
+
+  /**
+   * @description Builds the country options.
+   * The label is the country name read from the picklist; if the name is
+   * unknown, the code is shown instead so that no country disappears.
+   * @return One option per country that has a store
+   */
+  public static List<Option> getCountryOptions() {
+    Map<String, String> countryNames = new Map<String, String>();
+    for (
+      PicklistEntry entry : Store__c.Country__c.getDescribe()
+        .getPicklistValues()
+    ) {
+      countryNames.put(entry.getValue(), entry.getLabel());
+    }
+
+    List<Option> options = new List<Option>();
+    for (String code : ReallocationSelector.getStoreCountries()) {
+      String label = countryNames.containsKey(code)
+        ? countryNames.get(code)
+        : code;
+      options.add(new Option(label, code));
+    }
+    return options;
+  }
+
+  /**
+   * @description Builds the store options for the selected countries.
+   * @param countryCodes Country codes (ISO 3); an empty list returns no option
+   * @return One option per store: label is the store name, value is its Id
+   */
+  public static List<Option> getStoreOptions(List<String> countryCodes) {
+    List<Option> options = new List<Option>();
+    for (Store__c store : ReallocationSelector.getStores(countryCodes)) {
+      options.add(new Option(store.Name, store.Id));
+    }
+    return options;
+  }
+
+  /**
+   * @description Builds the sales associate options for the selected stores.
+   * The label is the Name field of the SA.
+   * @param storeIds Ids of the stores; an empty list returns no option
+   * @return One option per SA: label is the SA name, value is its Id
+   */
+  public static List<Option> getSalesAssociateOptions(List<Id> storeIds) {
+    List<Option> options = new List<Option>();
+    for (User__c sa : ReallocationSelector.getSalesAssociates(storeIds)) {
+      options.add(new Option(sa.Name, sa.Id));
+    }
+    return options;
+  }
 }

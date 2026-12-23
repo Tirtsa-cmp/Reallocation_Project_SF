@@ -107,7 +107,7 @@ describe("c-multiselect", () => {
 
     element.shadowRoot.querySelector('[data-id="select-all"]').click();
     await Promise.resolve();
-    expect(summary(element)).toBe("Japan");
+    expect(summary(element)).toBe("France; Japan; Italy");
   });
 
   it("clears the selection when the rows change", async () => {
