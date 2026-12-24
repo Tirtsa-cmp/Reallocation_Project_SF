@@ -71,7 +71,6 @@ export default class SingleReallocation extends LightningElement {
     this.hasMore = false;
     this.lastId = null;
   }
-
   async handleSearch() {
     if (!this.selectedSas?.length) {
       this.resetPaginationState();
@@ -102,27 +101,34 @@ export default class SingleReallocation extends LightningElement {
         "getClients failed:",
         error?.body?.message ?? error?.message
       );
+    } finally {
+      this.isLoading = false;
     }
   }
+
   async handleLoadMore() {
     if (this.isLoading || !this.hasMore || !this.lastId) {
       return;
     }
 
     this.isLoading = true;
+
     try {
       const page = await getClients({
         saIds: this.selectedSas,
         lastId: this.lastId
       });
       const incomingRows = Array.isArray(page?.rows) ? page.rows : [];
+
       this.clients = [...this.clients, ...incomingRows];
       this.hasMore = Boolean(page?.hasMore);
       if (incomingRows.length > 0) {
         this.lastId = incomingRows[incomingRows.length - 1].id;
       }
+
+      console.log("lignes totales :", this.clients.length);
     } catch (error) {
-      console.error("loadMore failed:", error?.body?.message ?? error?.message);
+      console.error("loadMore error:", JSON.stringify(error), error);
     } finally {
       this.isLoading = false;
     }

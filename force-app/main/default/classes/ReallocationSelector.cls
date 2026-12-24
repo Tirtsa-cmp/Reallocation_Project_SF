@@ -71,7 +71,15 @@ public with sharing class ReallocationSelector {
 
     if (lastId == null) {
       return [
-        SELECT Id, Name, Segment__c, Main_SA__r.Name, Main_Store__r.Name
+        SELECT
+          Id,
+          Name,
+          Segment__c,
+          Main_SA__r.Name,
+          Main_Store__r.Name,
+          Last_12_Months_Spend__c,
+          Lifetime_Spend__c,
+          Nationality__c
         FROM Account
         WHERE Main_SA__c IN :saIds
         WITH USER_MODE
@@ -81,7 +89,15 @@ public with sharing class ReallocationSelector {
     }
 
     return [
-      SELECT Id, Name, Segment__c, Main_SA__r.Name, Main_Store__r.Name
+      SELECT
+        Id,
+        Name,
+        Segment__c,
+        Main_SA__r.Name,
+        Main_Store__r.Name,
+        Last_12_Months_Spend__c,
+        Lifetime_Spend__c,
+        Nationality__c
       FROM Account
       WHERE Main_SA__c IN :saIds AND Id > :lastId
       WITH USER_MODE

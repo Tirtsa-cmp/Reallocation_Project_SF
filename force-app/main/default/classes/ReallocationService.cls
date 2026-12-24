@@ -40,6 +40,12 @@ public with sharing class ReallocationService {
     public Id mainSaId;
     @AuraEnabled
     public Id mainStoreId;
+    @AuraEnabled
+    public Decimal last12MonthsSpend;
+    @AuraEnabled
+    public Decimal lifetimeSpend;
+    @AuraEnabled
+    public String nationality;
     public ClientRow() {
     }
   }
@@ -48,7 +54,8 @@ public with sharing class ReallocationService {
     public List<ClientRow> rows;
     @AuraEnabled
     public Boolean hasMore;
-
+    public ClientPage() {
+    }
     public ClientPage(List<ClientRow> rows, Boolean hasMore) {
       this.rows = rows;
       this.hasMore = hasMore;
@@ -81,6 +88,9 @@ public with sharing class ReallocationService {
       row.mainStoreName = acc.Main_Store__r?.Name;
       row.mainSaId = acc.Main_SA__c;
       row.mainSaName = acc.Main_SA__r?.Name;
+      row.last12MonthsSpend = acc.Last_12_Months_Spend__c;
+      row.lifetimeSpend = acc.Lifetime_Spend__c;
+      row.nationality = acc.Nationality__c;
       rows.add(row);
     }
 

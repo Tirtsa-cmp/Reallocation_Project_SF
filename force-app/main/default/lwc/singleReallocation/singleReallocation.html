@@ -2,7 +2,7 @@
   <lightning-card title="Single Reallocation">
     <div class="slds-p-horizontal_medium">
       <div class="slds-grid slds-gutters">
-        <div class="slds-col">
+        <div class="slds-col slds-has-flexi-truncate">
           <c-multiselect
             component-id="country"
             label="Country"
@@ -11,7 +11,7 @@
             onchange={handleCountryChange}
           ></c-multiselect>
         </div>
-        <div class="slds-col">
+        <div class="slds-col slds-has-flexi-truncate">
           <c-multiselect
             component-id="store"
             label="Store"
@@ -21,7 +21,7 @@
             onchange={handleStoreChange}
           ></c-multiselect>
         </div>
-        <div class="slds-col">
+        <div class="slds-col slds-has-flexi-truncate">
           <c-multiselect
             component-id="sa"
             label="Sales Associate"
@@ -40,7 +40,12 @@
         onclick={handleSearch}
       ></lightning-button>
 
-      <c-sr-result clients={clients}></c-sr-result>
+      <c-sr-result
+        clients={clients}
+        has-more={hasMore}
+        is-loading={isLoading}
+        onloadmore={handleLoadMore}
+      ></c-sr-result>
 
       <!-- Temporary: shows how many items are selected. Remove later. -->
       <p class="slds-m-top_small">

@@ -1,16 +1,18 @@
 <template>
   <template lwc:if={hasClient}>
-    <lightning-datatable
-      key-field="id"
-      data={clients}
-      columns={columns}
-      show-row-number-column
-      enable-infinite-loading={hasMore}
-      is-loading={isLoading}
-      onloadmore={handleLoadMore}
-    >
-      ></lightning-datatable
-    >
+    <div class="slds-is-relative" style="height: 400px">
+      <lightning-datatable
+        key-field="id"
+        data={clients}
+        columns={columns}
+        show-row-number-column
+        enable-infinite-loading={hasMore}
+        is-loading={isLoading}
+        load-more-offset="20"
+        onloadmore={handleLoadMore}
+      >
+      </lightning-datatable>
+    </div>
   </template>
   <template lwc:else>
     <p>Pas de clients</p>
