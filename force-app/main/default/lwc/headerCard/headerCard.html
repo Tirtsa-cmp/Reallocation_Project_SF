@@ -1,0 +1,24 @@
+<template>
+  <div class={containerClass}>
+    <div class="slds-media slds-media_center">
+      <template lwc:if={icon}>
+        <div class={iconWrapperClass}>
+          <lightning-icon
+            icon-name={icon}
+            size={normalizedIconSize}
+            alternative-text={iconAltText}
+          ></lightning-icon>
+        </div>
+      </template>
+
+      <div class="slds-media__body">
+        <template lwc:if={h1}>
+          <h1 class="header-card__h1">{h1}</h1>
+        </template>
+        <template lwc:if={h2}>
+          <h2 class="header-card__h2">{h2}</h2>
+        </template>
+      </div>
+    </div>
+  </div>
+</template>

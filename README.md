@@ -224,6 +224,21 @@ public class Option {
 - **Imperative search & state reset**: Replaced `@wire` client fetching in `singleReallocation` with an async `handleSearch()` call passing `saIds` and `lastId: null`, initialized `clients = []` to avoid `undefined.length` errors, and reset `clients` when country or store filters change.
 - **Deserializer compatibility**: Ensured `ReallocationService.Option` exposes `@AuraEnabled` getters/setters and a no-arg constructor (`public Option() {}`) to prevent HTTP 500 deserialization errors.
 
+## Recent Fixes — Infinite Scroll Pagination & Client Columns (`singleReallocation` / `srResult`)
+
+### Issues Resolved
+
+- **Infinite scroll (`loadmore`) stuck**:
+  - Fixed a `ReferenceError` in `singleReallocation.js` (`handleLoadMore`) caused by referencing `lastId` instead of `this.lastId` and `page.rows.length` before `getClients(...)` resolved.
+  - Properly declared `isLoading = false` (replacing `isLoaded`) and added a `finally { this.isLoading = false; }` block in `handleSearch()` to prevent the spinner from getting stuck.
+- **Missing table fields (`Last_12_Months_Spend__c`, `Lifetime_Spend__c`, `Nationality__c`)**:
+  - Resolved the Apex error `SObject row was retrieved via SOQL without querying the requested field: Account.Last_12_Months_Spend__c` by adding the three fields to both SOQL queries in `ReallocationSelector.getClients`.
+  - Directly assigned `last12MonthsSpend`, `lifetimeSpend`, and `nationality` on the `ClientRow` DTO in `ReallocationService.getClients` (replacing `acc?.` safe navigation).
+
+### Test Data
+
+- The fields `Last_12_Months_Spend__c`, `Lifetime_Spend__c`, and `Nationality__c` (restricted ISO 3 picklist, e.g. `FRA`, `ISR`, `JPN`, `USA`, `DEU`) must be populated directly in the org on the `Account` records linked to the `Main_SA__c` values used in the search.
+
 ## Author
 
 Tirtsa
