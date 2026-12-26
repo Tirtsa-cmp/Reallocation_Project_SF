@@ -21,8 +21,13 @@ public with sharing class ReallocationController {
   @AuraEnabled(cacheable=true)
   public static ReallocationService.ClientPage getClients(
     List<Id> saIds,
+    ClientFilter filter,
     Id lastId
   ) {
-    return ReallocationService.getClients(saIds, lastId);
+    return ReallocationService.getClients(saIds, filter, lastId);
+  }
+  @AuraEnabled(cacheable=true)
+  public static List<ReallocationService.Option> getSegmentOptions() {
+    return ReallocationService.getSegmentOptions();
   }
 }

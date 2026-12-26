@@ -51,24 +51,31 @@ public with sharing class ReallocationService {
   }
   public class ClientPage {
     @AuraEnabled
-    public List<ClientRow> rows;
+    public List<ClientRow> rows { get; set; }
     @AuraEnabled
-    public Boolean hasMore;
+    public Boolean hasMore { get; set; }
     public ClientPage() {
+      this.rows = new List<ClientRow>();
+      this.hasMore = false;
     }
+
     public ClientPage(List<ClientRow> rows, Boolean hasMore) {
-      this.rows = rows;
-      this.hasMore = hasMore;
+      this.rows = (rows == null) ? new List<ClientRow>() : rows;
+      this.hasMore = (hasMore == null) ? false : hasMore;
     }
   }
-
-  public static ClientPage getClients(List<Id> saIds, Id lastId) {
+  public static ClientPage getClients(
+    List<Id> saIds,
+    ClientFilter filter,
+    Id lastId
+  ) {
     if (saIds == null || saIds.isEmpty()) {
       return new ClientPage(new List<ClientRow>(), false);
     }
 
     List<Account> records = ReallocationSelector.getClients(
       saIds,
+      filter,
       lastId,
       PAGE_SIZE + 1
     );
@@ -145,6 +152,15 @@ public with sharing class ReallocationService {
     List<Option> options = new List<Option>();
     for (User__c sa : ReallocationSelector.getSalesAssociates(storeIds)) {
       options.add(new Option(sa.Name, sa.Id));
+    }
+    return options;
+  }
+  public static List<Option> getSegmentOptions() {
+    List<Option> options = new List<Option>();
+    for (
+      PicklistEntry entry : Account.Segment__c.getDescribe().getPicklistValues()
+    ) {
+      options.add(new Option(entry.getLabel(), entry.getValue()));
     }
     return options;
   }

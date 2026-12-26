@@ -81,9 +81,32 @@ private class ReallocationControllerTest {
     Test.startTest();
     ReallocationService.ClientPage page = ReallocationController.getClients(
       new List<Id>{ saParis.Id },
+      null,
       null
     );
     Test.stopTest();
+
+    Assert.areEqual(1, page.rows.size(), 'One client belongs to Sa Paris');
+    Assert.areEqual(
+      'Paris',
+      page.rows[0].mainStoreName,
+      'Store name should be flattened'
+    );
+    Assert.areEqual(
+      'Sa Paris',
+      page.rows[0].mainSaName,
+      'SA name should match Main_SA__r.Name'
+    );
+  }
+  @IsTest
+  static void getClientsWithoutFilterReturnsRows() {
+    User__c saParis = [SELECT Id FROM User__c WHERE Name = 'Sa Paris' LIMIT 1];
+
+    ReallocationService.ClientPage page = ReallocationController.getClients(
+      new List<Id>{ saParis.Id },
+      new ClientFilter(),
+      null
+    );
 
     Assert.areEqual(1, page.rows.size(), 'One client belongs to Sa Paris');
     Assert.areEqual(

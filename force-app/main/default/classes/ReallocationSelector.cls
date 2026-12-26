@@ -58,51 +58,51 @@ public with sharing class ReallocationSelector {
 
   public static List<Account> getClients(
     List<Id> saIds,
+    ClientFilter filter,
     Id lastId,
     Integer pageSize
   ) {
     if (saIds == null || saIds.isEmpty()) {
       return new List<Account>();
     }
+
     Integer effectiveLimit = (pageSize == null ||
       pageSize <= 0)
       ? ReallocationService.PAGE_SIZE
       : pageSize;
 
-    if (lastId == null) {
-      return [
-        SELECT
-          Id,
-          Name,
-          Segment__c,
-          Main_SA__r.Name,
-          Main_Store__r.Name,
-          Last_12_Months_Spend__c,
-          Lifetime_Spend__c,
-          Nationality__c
-        FROM Account
-        WHERE Main_SA__c IN :saIds
-        WITH USER_MODE
-        ORDER BY Id ASC
-        LIMIT :effectiveLimit
-      ];
+    List<String> conditions = new List<String>{ 'Main_SA__c IN :saIds' };
+    Map<String, Object> binds = new Map<String, Object>{
+      'saIds' => saIds,
+      'pageSize' => effectiveLimit
+    };
+
+    if (lastId != null) {
+      conditions.add('Id > :lastId');
+      binds.put('lastId', lastId);
     }
 
-    return [
-      SELECT
-        Id,
-        Name,
-        Segment__c,
-        Main_SA__r.Name,
-        Main_Store__r.Name,
-        Last_12_Months_Spend__c,
-        Lifetime_Spend__c,
-        Nationality__c
-      FROM Account
-      WHERE Main_SA__c IN :saIds AND Id > :lastId
-      WITH USER_MODE
-      ORDER BY Id ASC
-      LIMIT :effectiveLimit
-    ];
+    if (
+      filter != null &&
+      filter.segments != null &&
+      !filter.segments.isEmpty()
+    ) {
+      conditions.add('Segment__c IN :segments');
+      binds.put('segments', filter.segments);
+    }
+
+    String query =
+      'SELECT Id, Name, Segment__c, ' +
+      'Main_SA__c, Main_SA__r.Name, ' +
+      'Main_Store__c, Main_Store__r.Name, ' +
+      'Last_12_Months_Spend__c, Lifetime_Spend__c, Nationality__c ' +
+      'FROM Account ' +
+      'WHERE ' +
+      String.join(conditions, ' AND ') +
+      ' ' +
+      'ORDER BY Id ASC ' +
+      'LIMIT :pageSize';
+
+    return Database.queryWithBinds(query, binds, AccessLevel.USER_MODE);
   }
 }

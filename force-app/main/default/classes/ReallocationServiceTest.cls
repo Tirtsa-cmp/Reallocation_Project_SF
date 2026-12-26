@@ -151,6 +151,7 @@ private class ReallocationServiceTest {
     Test.startTest();
     ReallocationService.ClientPage page = ReallocationService.getClients(
       new List<Id>{ saParis.Id },
+      null,
       null
     );
     Test.stopTest();
@@ -175,6 +176,7 @@ private class ReallocationServiceTest {
     Test.startTest();
     ReallocationService.ClientPage page = ReallocationService.getClients(
       new List<Id>{ saParis.Id },
+      null,
       null
     );
     Test.stopTest();
@@ -202,6 +204,7 @@ private class ReallocationServiceTest {
     Test.startTest();
     ReallocationService.ClientPage page = ReallocationService.getClients(
       new List<Id>(),
+      null,
       null
     );
     Test.stopTest();
@@ -238,6 +241,7 @@ private class ReallocationServiceTest {
     Test.startTest();
     ReallocationService.ClientPage page = ReallocationService.getClients(
       new List<Id>{ saParis.Id },
+      null,
       null
     );
     Test.stopTest();
@@ -257,6 +261,7 @@ private class ReallocationServiceTest {
   static void getClientsEmptySaReturnsEmptyPage() {
     ReallocationService.ClientPage page = ReallocationService.getClients(
       new List<Id>(),
+      null,
       null
     );
 
@@ -280,5 +285,16 @@ private class ReallocationServiceTest {
     );
     Assert.isNotNull(guardedPage.rows, 'Guarded rows list must not be null');
     Assert.isFalse(guardedPage.hasMore, 'Guarded hasMore must be false');
+  }
+  @IsTest
+  static void getSegmentOptionsReturnsPicklistValues() {
+    List<ReallocationService.Option> options = ReallocationService.getSegmentOptions();
+    Set<String> values = new Set<String>();
+    for (ReallocationService.Option option : options) {
+      values.add(option.value);
+    }
+    Assert.isTrue(values.contains('Super Elite'), 'Super Elite is a segment');
+    Assert.isTrue(values.contains('Prospect'), 'Prospect is a segment');
+    Assert.areEqual(options.size(), values.size(), 'No duplicate option');
   }
 }

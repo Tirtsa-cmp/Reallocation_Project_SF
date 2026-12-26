@@ -76,6 +76,7 @@ private class ReallocationSelectorTest {
     List<Account> page1 = ReallocationSelector.getClients(
       new List<Id>{ saParis.Id },
       null,
+      null,
       2
     );
     Test.stopTest();
@@ -105,11 +106,13 @@ private class ReallocationSelectorTest {
     List<Account> page1 = ReallocationSelector.getClients(
       new List<Id>{ saParis.Id },
       null,
+      null,
       2
     );
     Id lastId = page1[page1.size() - 1].Id;
     List<Account> page2 = ReallocationSelector.getClients(
       new List<Id>{ saParis.Id },
+      null,
       lastId,
       2
     );
@@ -147,6 +150,7 @@ private class ReallocationSelectorTest {
     List<Account> results = ReallocationSelector.getClients(
       new List<Id>{ saParis.Id },
       null,
+      null,
       50
     );
     Test.stopTest();
@@ -169,6 +173,7 @@ private class ReallocationSelectorTest {
     Test.startTest();
     List<Account> results = ReallocationSelector.getClients(
       new List<Id>(),
+      null,
       null,
       50
     );
