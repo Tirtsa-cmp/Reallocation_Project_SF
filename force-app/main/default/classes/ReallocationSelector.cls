@@ -209,4 +209,50 @@ public with sharing class ReallocationSelector {
 
     return String.join(conditions, ' AND ');
   }
+  public static Integer getCountClients(List<Id> saIds, ClientFilter filter) {
+    if (saIds == null || saIds.isEmpty()) {
+      return 0;
+    }
+
+    List<String> conditions = new List<String>{ 'User__c IN :saIds' };
+
+    List<String> segments = filter != null ? filter.segments : null;
+    List<String> stores = filter != null ? filter.mainStoreIds : null;
+    List<String> countries = filter != null ? filter.clientCountries : null;
+    String searchTerm = filter != null ? filter.searchTerm : null;
+    Boolean excludeRecentReallocations = filter != null
+      ? filter.excludeRecentReallocations
+      : false;
+
+    String searchPattern = String.isNotBlank(searchTerm)
+      ? '%' + String.escapeSingleQuotes(searchTerm.trim()) + '%'
+      : null;
+
+    Date cutoffDate = Date.today().addDays(-30);
+
+    if (segments != null && !segments.isEmpty()) {
+      conditions.add('Segment__c IN :segments');
+    }
+    if (stores != null && !stores.isEmpty()) {
+      conditions.add('Store__c IN :stores');
+    }
+    if (countries != null && !countries.isEmpty()) {
+      conditions.add('Country__c IN :countries');
+    }
+    if (excludeRecentReallocations == true) {
+      conditions.add(
+        '(Last_Reallocation_Date__c = null OR Last_Reallocation_Date__c < :cutoffDate)'
+      );
+    }
+    if (searchPattern != null) {
+      conditions.add(
+        '(Name LIKE :searchPattern OR Email__c LIKE :searchPattern)'
+      );
+    }
+
+    String query =
+      'SELECT COUNT() FROM Account__c WHERE ' +
+      String.join(conditions, ' AND ');
+    return Database.countQuery(query, AccessLevel.USER_MODE);
+  }
 }

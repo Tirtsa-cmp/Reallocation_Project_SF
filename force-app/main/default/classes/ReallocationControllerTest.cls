@@ -198,4 +198,22 @@ private class ReallocationControllerTest {
     }
     Assert.isTrue(foundParis, 'Expected Paris store option for Sa Paris');
   }
+  @IsTest
+  static void testCountClients_Nominal() {
+    Map<Id, User__c> usersMap = new Map<Id, User__c>([SELECT Id FROM User__c]);
+    List<Id> saIds = new List<Id>(usersMap.keySet());
+    ClientFilter filter = new ClientFilter();
+
+    Test.startTest();
+    Integer countResult = ReallocationController.countSelectedClients(
+      saIds,
+      filter
+    );
+    Test.stopTest();
+
+    Assert.isNotNull(
+      countResult,
+      'Le contrôleur doit retourner un entier non nul'
+    );
+  }
 }

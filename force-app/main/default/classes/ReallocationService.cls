@@ -189,4 +189,11 @@ public with sharing class ReallocationService {
     }
     return options;
   }
+  public static Integer countClients(List<Id> saIds, ClientFilter filter) {
+    List<Option> options = new List<Option>();
+    if (saIds == null || saIds.isEmpty()) {
+      return 0;
+    }
+    return ReallocationSelector.getCountClients(saIds, filter);
+  }
 }

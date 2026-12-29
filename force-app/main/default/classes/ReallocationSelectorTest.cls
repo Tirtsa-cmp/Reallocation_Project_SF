@@ -142,7 +142,6 @@ private class ReallocationSelectorTest {
     ClientFilter filter = new ClientFilter();
     filter.segments = new List<String>{ 'Elite', 'GC' };
 
-    // Précondition : le SA a aussi un client qui n'est ni Elite ni GC
     Integer total = [
       SELECT COUNT()
       FROM Account
@@ -436,6 +435,7 @@ private class ReallocationSelectorTest {
     Assert.areEqual(1, sas.size(), 'One SA in Paris');
     Assert.areEqual('Sa Paris', sas[0].Name, 'The Paris SA');
   }
+
   private static List<Id> getAllSaIds() {
     Map<Id, User__c> saMap = new Map<Id, User__c>([SELECT Id FROM User__c]);
     return new List<Id>(saMap.keySet());
@@ -500,7 +500,6 @@ private class ReallocationSelectorTest {
     );
     for (Account acc : results) {
       Assert.isNotNull(acc.Main_Store__r, 'Client should have a Main_Store__r');
-
       Assert.areEqual(
         targetCountry,
         acc.Main_Store__r.Country__c,
@@ -570,6 +569,7 @@ private class ReallocationSelectorTest {
       Assert.areEqual(targetStore.Id, acc.Main_Store__c);
     }
   }
+
   @IsTest
   static void getClientStoresReturnsEmptyWhenNoSas() {
     Assert.isTrue(ReallocationSelector.getClientStores(null).isEmpty());
@@ -616,6 +616,45 @@ private class ReallocationSelectorTest {
     Assert.isFalse(
       labels.isEmpty(),
       'Expected at least one active country label'
+    );
+  }
+
+  @IsTest
+  static void testGetClientCount_NullOrEmptySaIds() {
+    Test.startTest();
+    Integer nullCount = ReallocationSelector.getCountClients(null, null);
+    Integer emptyCount = ReallocationSelector.getCountClients(
+      new List<Id>(),
+      new ClientFilter()
+    );
+    Test.stopTest();
+
+    Assert.areEqual(0, nullCount, 'Un saIds null doit retourner 0');
+    Assert.areEqual(0, emptyCount, 'Un saIds vide doit retourner 0');
+  }
+
+  @IsTest
+  static void testGetClientCount_WithFiltersAndSearch() {
+    User__c saParis = [SELECT Id FROM User__c WHERE Name = 'Sa Paris' LIMIT 1];
+    Store__c paris = [SELECT Id FROM Store__c WHERE Name = 'Paris' LIMIT 1];
+
+    ClientFilter filter = new ClientFilter();
+    filter.segments = new List<String>{ 'Elite', 'GC' };
+    filter.mainStoreIds = new List<Id>{ paris.Id };
+    filter.clientCountries = new List<String>{ 'FRA' };
+    filter.searchTerm = 'Client';
+
+    Test.startTest();
+    Integer countResult = ReallocationSelector.getCountClients(
+      new List<Id>{ saParis.Id },
+      filter
+    );
+    Test.stopTest();
+
+    Assert.areEqual(
+      2,
+      countResult,
+      'Doit compter uniquement Client 1 (Elite) et Client 2 (GC) de Sa Paris'
     );
   }
 }

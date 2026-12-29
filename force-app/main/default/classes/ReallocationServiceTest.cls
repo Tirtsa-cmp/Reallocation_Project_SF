@@ -523,4 +523,30 @@ private class ReallocationServiceTest {
     }
     Assert.isTrue(foundParis, 'Expected Paris to be mapped in options');
   }
+  @IsTest
+  static void testCountClients_EmptyInputReturnsZero() {
+    Test.startTest();
+    Integer result = ReallocationService.countClients(new List<Id>(), null);
+    Test.stopTest();
+
+    Assert.areEqual(0, result, 'Sans SA, le service doit retourner 0');
+  }
+
+  @IsTest
+  static void testCountClients_MatchesSelector() {
+    Map<Id, Account> idMap = new Map<Id, Account>([SELECT Id FROM Account]);
+    List<Id> saIds = new List<Id>(idMap.keySet());
+    ClientFilter filter = new ClientFilter();
+
+    Test.startTest();
+    Integer serviceCount = ReallocationService.countClients(saIds, filter);
+    Integer selectorCount = ReallocationSelector.getCountClients(saIds, filter);
+    Test.stopTest();
+
+    Assert.areEqual(
+      selectorCount,
+      serviceCount,
+      'Le service doit refléter le sélecteur'
+    );
+  }
 }

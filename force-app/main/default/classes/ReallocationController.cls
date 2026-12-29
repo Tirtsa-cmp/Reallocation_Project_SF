@@ -35,4 +35,15 @@ public with sharing class ReallocationController {
   ) {
     return ReallocationService.getClientStoreOptions(saIds);
   }
+  @AuraEnabled
+  public static Integer countSelectedClients(
+    List<Id> saIds,
+    ClientFilter filter
+  ) {
+    try {
+      return ReallocationService.countClients(saIds, filter);
+    } catch (Exception e) {
+      throw new AuraHandledException(e.getMessage());
+    }
+  }
 }
