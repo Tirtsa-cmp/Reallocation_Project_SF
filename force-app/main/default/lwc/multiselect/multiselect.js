@@ -28,7 +28,11 @@ export default class Multiselect extends LightningElement {
     this._rows = Array.isArray(value) ? value : [];
     this.selection = [];
   }
+  @api variant;
 
+  get showLabel() {
+    return this.variant !== "label-hidden";
+  }
   connectedCallback() {
     // A click inside the component is flagged first, so the document listener can tell it apart
     this._documentClickHandler = () => {

@@ -4,6 +4,9 @@
     onclick={handleInsideClick}
     onkeydown={handleKeydown}
   >
+    <template lwc:if={showLabel}>
+      <label class="slds-form-element__label">{label}</label>
+    </template>
     <span class="slds-form-element__label">{label}</span>
     <div class="slds-form-element__control">
       <div class={triggerClass}>

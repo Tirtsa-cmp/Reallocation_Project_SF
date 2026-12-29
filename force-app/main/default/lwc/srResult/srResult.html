@@ -1,20 +1,103 @@
 <template>
-  <template lwc:if={hasClient}>
-    <div class="slds-is-relative" style="height: 400px">
-      <lightning-datatable
-        key-field="id"
-        data={clients}
-        columns={columns}
-        show-row-number-column
-        enable-infinite-loading={hasMore}
-        is-loading={isLoading}
-        load-more-offset="20"
-        onloadmore={handleLoadMore}
-      >
-      </lightning-datatable>
+  <div class="slds-m-top_medium">
+    <template lwc:if={hasSearched}>
+      <div class="filter-bar slds-m-bottom_small">
+        <!-- 1. Recherche -->
+        <div class="filter-bar__search">
+          <lightning-input
+            type="search"
+            variant="label-hidden"
+            placeholder="Search client (Name or ID)..."
+            value={searchTerm}
+            onchange={handleSearchTermChange}
+          ></lightning-input>
+        </div>
+
+        <!-- 2. Label Filters -->
+        <div class="filter-bar__label">
+          <span>Filters</span>
+        </div>
+
+        <!-- 3. Client Segments -->
+        <div class="filter-bar__select">
+          <c-multiselect
+            component-id="segment"
+            label="Client Segments"
+            variant="label-hidden"
+            placeholder="All Segments"
+            rows={segmentOptions}
+            values={selectedSegments}
+            onchange={handleSegmentChange}
+          ></c-multiselect>
+        </div>
+
+        <!-- 4. Client Countries -->
+        <div class="filter-bar__select">
+          <c-multiselect
+            component-id="clientCountry"
+            label="Main Address's Countries"
+            variant="label-hidden"
+            placeholder="All Countries"
+            rows={clientCountryOptions}
+            values={selectedClientCountries}
+            onchange={handleCountryChange}
+          ></c-multiselect>
+        </div>
+
+        <!-- 5. Client Main Boutiques -->
+        <div class="filter-bar__select">
+          <c-multiselect
+            component-id="clientMainBoutique"
+            label="Client's Main Boutiques"
+            variant="label-hidden"
+            placeholder="All Boutiques"
+            rows={clientStoreOptions}
+            values={selectedMainBoutiqueIds}
+            onchange={handleMainBoutiqueChange}
+          ></c-multiselect>
+        </div>
+
+        <!-- 6. Toggle 3 jours -->
+        <div class="filter-bar__toggle">
+          <lightning-input
+            type="toggle"
+            label="Exclude Clients Reallocated in the Last 3 Days"
+            checked={excludeRecentReallocations}
+            message-toggle-active=""
+            message-toggle-inactive=""
+            onchange={handleExcludeRecentChange}
+          ></lightning-input>
+        </div>
+      </div>
+    </template>
+
+    <div class="slds-is-relative slds-m-top_small">
+      <template lwc:if={isSearching}>
+        <lightning-spinner
+          alternative-text="Loading clients"
+          size="medium"
+        ></lightning-spinner>
+      </template>
+
+      <template lwc:if={hasClient}>
+        <div class="slds-is-relative" style="height: 400px">
+          <lightning-datatable
+            key-field="id"
+            data={clients}
+            columns={columns}
+            show-row-number-column
+            enable-infinite-loading={hasMore}
+            is-loading={isLoading}
+            load-more-offset="20"
+            onloadmore={handleLoadMore}
+          ></lightning-datatable>
+        </div>
+      </template>
+      <template lwc:else>
+        <p class="slds-p-around_medium slds-text-align_center">
+          {emptyStateMessage}
+        </p>
+      </template>
     </div>
-  </template>
-  <template lwc:else>
-    <p>Pas de clients</p>
-  </template>
+  </div>
 </template>
