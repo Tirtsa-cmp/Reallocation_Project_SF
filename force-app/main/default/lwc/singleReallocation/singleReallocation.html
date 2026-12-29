@@ -1,0 +1,87 @@
+<template>
+  <lightning-card title="Single Reallocation">
+    <div class="slds-p-horizontal_medium">
+      <div
+        class="slds-grid slds-wrap slds-gutters slds-grid_vertical-align-end slds-m-bottom_small"
+      >
+        <div
+          class="slds-col slds-size_1-of-1 slds-medium-size_3-of-12 slds-has-flexi-truncate"
+        >
+          <c-multiselect
+            component-id="country"
+            label="Country"
+            placeholder="All Countries"
+            rows={countryOptions.data}
+            values={selectedCountries}
+            onchange={handleCountryChange}
+          ></c-multiselect>
+        </div>
+
+        <div
+          class="slds-col slds-size_1-of-1 slds-medium-size_3-of-12 slds-has-flexi-truncate"
+        >
+          <c-multiselect
+            component-id="store"
+            label="Store"
+            placeholder="All Stores"
+            rows={storeOptions.data}
+            values={selectedStores}
+            disabled={isStoreDisabled}
+            onchange={handleStoreChange}
+          ></c-multiselect>
+        </div>
+
+        <div
+          class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-has-flexi-truncate"
+        >
+          <c-multiselect
+            component-id="sa"
+            label="Sales Associate"
+            placeholder="All SAs"
+            rows={saOptions.data}
+            values={selectedSas}
+            disabled={isSaDisabled}
+            onchange={handleSaChange}
+          ></c-multiselect>
+        </div>
+
+        <div class="slds-col slds-size_1-of-1 slds-medium-size_2-of-12">
+          <lightning-button
+            variant="brand"
+            label="Search Clients"
+            class="slds-size_1-of-1"
+            disabled={isSearchDisabled}
+            onclick={handleSearch}
+          ></lightning-button>
+        </div>
+      </div>
+
+      <c-sr-result
+        clients={clients}
+        has-more={hasMore}
+        has-searched={hasSearched}
+        is-searching={isSearching}
+        is-loading={isLoading}
+        segment-options={segmentOptions}
+        selected-segments={selectedSegments}
+        client-country-options={clientCountryOptions}
+        selected-client-countries={selectedClientCountries}
+        client-store-options={clientStoreOptions}
+        selected-main-boutique-ids={selectedMainBoutiqueIds}
+        exclude-recent-reallocations={excludeRecentReallocations}
+        search-term={searchTerm}
+        onfilterchange={handleFilterChange}
+        onloadmore={handleLoadMore}
+      ></c-sr-result>
+
+      <!-- Temporary: shows how many items are selected. Remove later. -->
+      <p class="slds-m-top_small">
+        Countries: {selectedCountries.length} | Stores: {selectedStores.length}
+        | SAs: {selectedSas.length} | Clients: {clients.length}
+      </p>
+      <template lwc:if={hasMore}>
+        <span class="slds-badge slds-theme_info">Has more</span>
+      </template>
+    </div>
+  </lightning-card>
+</template>
