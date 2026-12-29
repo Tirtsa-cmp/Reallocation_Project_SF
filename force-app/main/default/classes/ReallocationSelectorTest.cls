@@ -137,6 +137,40 @@ private class ReallocationSelectorTest {
   }
 
   @IsTest
+  private static void getClientsFiltersBySegment() {
+    User__c saParis = [SELECT Id FROM User__c WHERE Name = 'Sa Paris' LIMIT 1];
+    ClientFilter filter = new ClientFilter();
+    filter.segments = new List<String>{ 'Elite', 'GC' };
+
+    // Précondition : le SA a aussi un client qui n'est ni Elite ni GC
+    Integer total = [
+      SELECT COUNT()
+      FROM Account
+      WHERE Main_SA__c = :saParis.Id
+    ];
+    Assert.isTrue(total > 2, 'The test needs a client outside the filter');
+
+    List<Account> results = ReallocationSelector.getClients(
+      new List<Id>{ saParis.Id },
+      filter,
+      null,
+      50
+    );
+
+    Assert.areEqual(
+      2,
+      results.size(),
+      'Only clients with segments Elite and GC should be returned'
+    );
+    for (Account client : results) {
+      Assert.isTrue(
+        client.Segment__c == 'Elite' || client.Segment__c == 'GC',
+        'Only the filtered segments are returned'
+      );
+    }
+  }
+
+  @IsTest
   private static void getClientsExcludesOtherSas() {
     User__c saParis = [SELECT Id FROM User__c WHERE Name = 'Sa Paris' LIMIT 1];
     User__c saLyon = [SELECT Id FROM User__c WHERE Name = 'Sa Lyon' LIMIT 1];
@@ -186,6 +220,185 @@ private class ReallocationSelectorTest {
   }
 
   @IsTest
+  private static void getClientsWithNullSaReturnsNothing() {
+    Test.startTest();
+    List<Account> results = ReallocationSelector.getClients(
+      null,
+      null,
+      null,
+      50
+    );
+    Test.stopTest();
+
+    Assert.isTrue(
+      results.isEmpty(),
+      'Null SA list should return an empty list'
+    );
+  }
+
+  @IsTest
+  private static void getClientsInvalidPageSizeThrows() {
+    User__c saParis = [SELECT Id FROM User__c WHERE Name = 'Sa Paris' LIMIT 1];
+
+    Test.startTest();
+    try {
+      ReallocationSelector.getClients(
+        new List<Id>{ saParis.Id },
+        null,
+        null,
+        0
+      );
+      Assert.fail(
+        'Expected IllegalArgumentException for non-positive pageSize'
+      );
+    } catch (IllegalArgumentException e) {
+      Assert.isTrue(
+        e.getMessage().contains('pageSize'),
+        'Error message should mention pageSize'
+      );
+    }
+    Test.stopTest();
+  }
+
+  @IsTest
+  private static void getClientsFiltersByClientCountries() {
+    Store__c paris = [SELECT Id FROM Store__c WHERE Name = 'Paris' LIMIT 1];
+    Store__c tokyo = [SELECT Id FROM Store__c WHERE Name = 'Tokyo' LIMIT 1];
+    User__c saParis = [SELECT Id FROM User__c WHERE Name = 'Sa Paris' LIMIT 1];
+    User__c saTokyo = [SELECT Id FROM User__c WHERE Name = 'Sa Tokyo' LIMIT 1];
+
+    Id personRecordTypeId = Schema.SObjectType.Account.getRecordTypeInfosByDeveloperName()
+      .get('PersonAccount')
+      .getRecordTypeId();
+
+    Account tokyoClient = new Account(
+      RecordTypeId = personRecordTypeId,
+      LastName = 'Client Tokyo',
+      Main_SA__c = saTokyo.Id,
+      Main_Store__c = tokyo.Id,
+      Segment__c = 'Elite'
+    );
+    insert tokyoClient;
+
+    ClientFilter filter = new ClientFilter();
+    filter.clientCountries = new List<String>{ 'JPN' };
+
+    Test.startTest();
+    List<Account> results = ReallocationSelector.getClients(
+      new List<Id>{ saParis.Id, saTokyo.Id },
+      filter,
+      null,
+      50
+    );
+    Test.stopTest();
+
+    Assert.areEqual(1, results.size(), 'Only JPN clients should be returned');
+    Assert.areEqual(tokyoClient.Id, results[0].Id, 'Should match Tokyo client');
+    Assert.areNotEqual(paris.Id, results[0].Main_Store__c);
+  }
+
+  @IsTest
+  private static void getClientsIgnoresEmptyClientCountries() {
+    User__c saParis = [SELECT Id FROM User__c WHERE Name = 'Sa Paris' LIMIT 1];
+    ClientFilter filter = new ClientFilter();
+    filter.clientCountries = new List<String>();
+
+    Test.startTest();
+    List<Account> results = ReallocationSelector.getClients(
+      new List<Id>{ saParis.Id },
+      filter,
+      null,
+      50
+    );
+    Test.stopTest();
+
+    Assert.areEqual(
+      3,
+      results.size(),
+      'Empty clientCountries list should not filter out clients'
+    );
+  }
+
+  @IsTest
+  private static void getClientsSearchesByNameAndIgnoresBlank() {
+    User__c saParis = [SELECT Id FROM User__c WHERE Name = 'Sa Paris' LIMIT 1];
+
+    ClientFilter blankFilter = new ClientFilter();
+    blankFilter.searchTerm = '   ';
+
+    ClientFilter nameFilter = new ClientFilter();
+    nameFilter.searchTerm = 'Client 2';
+
+    Test.startTest();
+    List<Account> blankResults = ReallocationSelector.getClients(
+      new List<Id>{ saParis.Id },
+      blankFilter,
+      null,
+      50
+    );
+    List<Account> nameResults = ReallocationSelector.getClients(
+      new List<Id>{ saParis.Id },
+      nameFilter,
+      null,
+      50
+    );
+    Test.stopTest();
+
+    Assert.areEqual(3, blankResults.size(), 'Blank searchTerm is ignored');
+    Assert.areEqual(1, nameResults.size(), 'Should match Client 2');
+    Assert.areEqual('Client 2', nameResults[0].Name);
+  }
+
+  @IsTest
+  private static void getClientsSearchesByExactId() {
+    Account target = [
+      SELECT Id
+      FROM Account
+      WHERE LastName = 'Client 1'
+      LIMIT 1
+    ];
+    User__c saParis = [SELECT Id FROM User__c WHERE Name = 'Sa Paris' LIMIT 1];
+
+    ClientFilter filter = new ClientFilter();
+    filter.searchTerm = String.valueOf(target.Id);
+
+    Test.startTest();
+    List<Account> results = ReallocationSelector.getClients(
+      new List<Id>{ saParis.Id },
+      filter,
+      null,
+      50
+    );
+    Test.stopTest();
+
+    Assert.areEqual(1, results.size(), 'Should match exact Account Id');
+    Assert.areEqual(target.Id, results[0].Id);
+  }
+
+  @IsTest
+  private static void getClientsEscapesLikeTokens() {
+    User__c saParis = [SELECT Id FROM User__c WHERE Name = 'Sa Paris' LIMIT 1];
+
+    ClientFilter filter = new ClientFilter();
+    filter.searchTerm = '%_';
+
+    Test.startTest();
+    List<Account> results = ReallocationSelector.getClients(
+      new List<Id>{ saParis.Id },
+      filter,
+      null,
+      50
+    );
+    Test.stopTest();
+
+    Assert.areEqual(
+      0,
+      results.size(),
+      'Wildcard characters must be escaped, not treated as SOQL wildcards'
+    );
+  }
+
+  @IsTest
   static void getStoreCountriesReturnsEachCountryOnce() {
     List<String> countries = ReallocationSelector.getStoreCountries();
 
@@ -222,5 +435,187 @@ private class ReallocationSelectorTest {
 
     Assert.areEqual(1, sas.size(), 'One SA in Paris');
     Assert.areEqual('Sa Paris', sas[0].Name, 'The Paris SA');
+  }
+  private static List<Id> getAllSaIds() {
+    Map<Id, User__c> saMap = new Map<Id, User__c>([SELECT Id FROM User__c]);
+    return new List<Id>(saMap.keySet());
+  }
+
+  @IsTest
+  static void getClientsWithEmptyFilterListsReturnsAll() {
+    List<Id> saIds = getAllSaIds();
+
+    Test.startTest();
+    List<Account> baseline = ReallocationSelector.getClients(
+      saIds,
+      null,
+      null,
+      50
+    );
+
+    ClientFilter emptyFilter = new ClientFilter();
+    emptyFilter.segments = new List<String>();
+    emptyFilter.clientCountries = new List<String>();
+    emptyFilter.mainStoreIds = new List<Id>();
+
+    List<Account> results = ReallocationSelector.getClients(
+      saIds,
+      emptyFilter,
+      null,
+      50
+    );
+    Test.stopTest();
+
+    Assert.areEqual(
+      baseline.size(),
+      results.size(),
+      'Empty filter lists must return the same results as no filter'
+    );
+  }
+
+  @IsTest
+  static void getClientsFiltersByClientCountry() {
+    List<Id> saIds = getAllSaIds();
+    Store__c store = [
+      SELECT Id, Country__c
+      FROM Store__c
+      WHERE Name = 'Paris'
+      LIMIT 1
+    ];
+    String targetCountry = store.Country__c;
+    ClientFilter filter = new ClientFilter();
+    filter.clientCountries = new List<String>{ targetCountry };
+
+    Test.startTest();
+    List<Account> results = ReallocationSelector.getClients(
+      saIds,
+      filter,
+      null,
+      50
+    );
+    Test.stopTest();
+    Assert.isFalse(
+      results.isEmpty(),
+      'Expected at least one client for ' + targetCountry
+    );
+    for (Account acc : results) {
+      Assert.isNotNull(acc.Main_Store__r, 'Client should have a Main_Store__r');
+
+      Assert.areEqual(
+        targetCountry,
+        acc.Main_Store__r.Country__c,
+        'All returned clients must match the requested country'
+      );
+    }
+  }
+
+  @IsTest
+  static void getClientsFiltersByMainStore() {
+    List<Id> saIds = getAllSaIds();
+    Store__c targetStore = [
+      SELECT Id
+      FROM Store__c
+      WHERE Name = 'Paris'
+      LIMIT 1
+    ];
+
+    ClientFilter filter = new ClientFilter();
+    filter.mainStoreIds = new List<Id>{ targetStore.Id };
+
+    Test.startTest();
+    List<Account> results = ReallocationSelector.getClients(
+      saIds,
+      filter,
+      null,
+      50
+    );
+    Test.stopTest();
+
+    Assert.isFalse(results.isEmpty(), 'Expected at least one client for Paris');
+    for (Account acc : results) {
+      Assert.areEqual(
+        targetStore.Id,
+        acc.Main_Store__c,
+        'All returned clients must match the requested store'
+      );
+    }
+  }
+
+  @IsTest
+  static void getClientsCombinesMultipleFilters() {
+    List<Id> saIds = getAllSaIds();
+    Store__c targetStore = [
+      SELECT Id, Country__c
+      FROM Store__c
+      WHERE Name = 'Paris'
+      LIMIT 1
+    ];
+
+    ClientFilter filter = new ClientFilter();
+    filter.segments = new List<String>{ 'VIP' };
+    filter.clientCountries = new List<String>{ targetStore.Country__c };
+    filter.mainStoreIds = new List<Id>{ targetStore.Id };
+
+    Test.startTest();
+    List<Account> results = ReallocationSelector.getClients(
+      saIds,
+      filter,
+      null,
+      50
+    );
+    Test.stopTest();
+
+    for (Account acc : results) {
+      Assert.areEqual('VIP', acc.Segment__c);
+      Assert.areEqual(targetStore.Id, acc.Main_Store__c);
+    }
+  }
+  @IsTest
+  static void getClientStoresReturnsEmptyWhenNoSas() {
+    Assert.isTrue(ReallocationSelector.getClientStores(null).isEmpty());
+    Assert.isTrue(
+      ReallocationSelector.getClientStores(new List<Id>()).isEmpty()
+    );
+  }
+
+  @IsTest
+  static void getClientStoresReturnsDistinctStoresForSas() {
+    User__c saParis = [SELECT Id FROM User__c WHERE Name = 'Sa Paris' LIMIT 1];
+
+    Test.startTest();
+    List<Store__c> stores = ReallocationSelector.getClientStores(
+      new List<Id>{ saParis.Id }
+    );
+    Test.stopTest();
+
+    Assert.isFalse(stores.isEmpty(), 'Expected at least one client store');
+  }
+
+  @IsTest
+  static void getSegmentPicklistEntriesReturnsActiveEntries() {
+    Test.startTest();
+    List<Schema.PicklistEntry> entries = ReallocationSelector.getSegmentPicklistEntries();
+    Test.stopTest();
+
+    Assert.isNotNull(entries);
+    for (Schema.PicklistEntry entry : entries) {
+      Assert.isTrue(
+        entry.isActive(),
+        'Only active picklist entries should be returned'
+      );
+    }
+  }
+
+  @IsTest
+  static void getCountryLabelsByValueReturnsActiveLabels() {
+    Test.startTest();
+    Map<String, String> labels = ReallocationSelector.getCountryLabelsByValue();
+    Test.stopTest();
+
+    Assert.isNotNull(labels);
+    Assert.isFalse(
+      labels.isEmpty(),
+      'Expected at least one active country label'
+    );
   }
 }

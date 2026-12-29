@@ -297,4 +297,230 @@ private class ReallocationServiceTest {
     Assert.isTrue(values.contains('Prospect'), 'Prospect is a segment');
     Assert.areEqual(options.size(), values.size(), 'No duplicate option');
   }
+  @IsTest
+  static void getClientsReturnsHasMoreWhenMoreRecordsExist() {
+    Store__c paris = [SELECT Id FROM Store__c WHERE Name = 'Paris' LIMIT 1];
+    User__c saParis = [SELECT Id FROM User__c WHERE Name = 'Sa Paris' LIMIT 1];
+    Id personRtId = Schema.SObjectType.Account.getRecordTypeInfosByDeveloperName()
+      .get('PersonAccount')
+      .getRecordTypeId();
+
+    Integer totalToInsert = ReallocationService.PAGE_SIZE + 5;
+    List<Account> bulkClients = new List<Account>();
+    for (Integer i = 0; i < totalToInsert; i++) {
+      bulkClients.add(
+        new Account(
+          RecordTypeId = personRtId,
+          LastName = 'Bulk Client ' + i,
+          Main_SA__c = saParis.Id,
+          Main_Store__c = paris.Id,
+          Segment__c = 'Elite'
+        )
+      );
+    }
+    insert bulkClients;
+
+    Test.startTest();
+    ReallocationService.ClientPage page = ReallocationService.getClients(
+      new List<Id>{ saParis.Id },
+      null,
+      null
+    );
+    Test.stopTest();
+
+    Assert.isTrue(
+      page.hasMore,
+      'hasMore must be true when more records exist than PAGE_SIZE'
+    );
+  }
+  // À ajouter dans ReallocationServiceTest
+
+  private static void insertClientsForSaParis(Integer count) {
+    Store__c paris = [SELECT Id FROM Store__c WHERE Name = 'Paris' LIMIT 1];
+    User__c saParis = [SELECT Id FROM User__c WHERE Name = 'Sa Paris' LIMIT 1];
+    Id personRtId = Schema.SObjectType.Account.getRecordTypeInfosByDeveloperName()
+      .get('PersonAccount')
+      .getRecordTypeId();
+
+    List<Account> clients = new List<Account>();
+    for (Integer i = 0; i < count; i++) {
+      clients.add(
+        new Account(
+          RecordTypeId = personRtId,
+          LastName = 'Bulk Client ' + i,
+          Main_SA__c = saParis.Id,
+          Main_Store__c = paris.Id,
+          Segment__c = 'Elite'
+        )
+      );
+    }
+    insert clients;
+  }
+  @IsTest
+  static void getClientsNullSaReturnsEmptyPage() {
+    ReallocationService.ClientPage page = ReallocationService.getClients(
+      null,
+      null,
+      null
+    );
+
+    Assert.isFalse(page.hasMore, 'hasMore must be false when saIds is null');
+    Assert.areEqual(
+      0,
+      page.rows.size(),
+      'Rows must be empty when saIds is null'
+    );
+  }
+
+  @IsTest
+  static void getClientsMapsAllClientRowFields() {
+    User__c saParis = [SELECT Id FROM User__c WHERE Name = 'Sa Paris' LIMIT 1];
+    Store__c paris = [SELECT Id FROM Store__c WHERE Name = 'Paris' LIMIT 1];
+
+    ReallocationService.ClientPage page = ReallocationService.getClients(
+      new List<Id>{ saParis.Id },
+      null,
+      null
+    );
+
+    ReallocationService.ClientRow parisRow;
+    for (ReallocationService.ClientRow row : page.rows) {
+      if (row.mainStoreId == paris.Id) {
+        parisRow = row;
+        break;
+      }
+    }
+
+    Assert.isNotNull(parisRow, 'Client Paris should be present');
+    Assert.areEqual('Paris', parisRow.mainStoreName);
+    Assert.areEqual(saParis.Id, parisRow.mainSaId);
+    Assert.areEqual('Sa Paris', parisRow.mainSaName);
+    Assert.areEqual('Elite', parisRow.segment);
+  }
+  @IsTest
+  static void getClientsReturnsFirstPageWithHasMore() {
+    Integer pageSize = ReallocationService.PAGE_SIZE;
+    insertClientsForSaParis(pageSize + 5);
+    User__c saParis = [SELECT Id FROM User__c WHERE Name = 'Sa Paris' LIMIT 1];
+    List<Account> allClients = [
+      SELECT Id
+      FROM Account
+      WHERE Main_SA__c = :saParis.Id
+      ORDER BY Id
+    ];
+
+    ReallocationService.ClientPage page = ReallocationService.getClients(
+      new List<Id>{ saParis.Id },
+      null,
+      null
+    );
+
+    Assert.areEqual(pageSize, page.rows.size(), 'A full page is returned');
+    Assert.isTrue(page.hasMore, 'More clients exist after the first page');
+    Assert.areEqual(
+      allClients[pageSize - 1].Id,
+      page.rows[pageSize - 1].id,
+      'The last row is the 50th client, not the extra one used to detect hasMore'
+    );
+  }
+
+  @IsTest
+  static void getClientsReturnsRemainingRowsOnLastPage() {
+    Integer pageSize = ReallocationService.PAGE_SIZE;
+    insertClientsForSaParis(pageSize + 5);
+    User__c saParis = [SELECT Id FROM User__c WHERE Name = 'Sa Paris' LIMIT 1];
+    List<Account> allClients = [
+      SELECT Id
+      FROM Account
+      WHERE Main_SA__c = :saParis.Id
+      ORDER BY Id
+    ];
+    ReallocationService.ClientPage firstPage = ReallocationService.getClients(
+      new List<Id>{ saParis.Id },
+      null,
+      null
+    );
+
+    ReallocationService.ClientPage lastPage = ReallocationService.getClients(
+      new List<Id>{ saParis.Id },
+      null,
+      firstPage.rows[pageSize - 1].id
+    );
+
+    Assert.areEqual(
+      allClients.size() - pageSize,
+      lastPage.rows.size(),
+      'The remaining clients are returned'
+    );
+    Assert.isFalse(lastPage.hasMore, 'Nothing is left after the last page');
+    Assert.areEqual(
+      allClients[pageSize].Id,
+      lastPage.rows[0].id,
+      'The last page starts right after the first page, without a gap or a duplicate'
+    );
+  }
+  @IsTest
+  static void getCountryLabelsReturnsActivePicklistLabels() {
+    Test.startTest();
+    Map<String, String> labels = ReallocationService.getCountryLabels();
+    Test.stopTest();
+
+    Assert.isNotNull(labels, 'Labels map should not be null');
+    Assert.isFalse(
+      labels.isEmpty(),
+      'Expected at least one active country label'
+    );
+    for (String key : labels.keySet()) {
+      Assert.isFalse(String.isBlank(key), 'Country key should not be blank');
+      Assert.isFalse(
+        String.isBlank(labels.get(key)),
+        'Country label should not be blank'
+      );
+    }
+  }
+
+  @IsTest
+  static void getClientStoreOptionsHandlesNullAndEmpty() {
+    Test.startTest();
+    List<ReallocationService.Option> fromNull = ReallocationService.getClientStoreOptions(
+      null
+    );
+    List<ReallocationService.Option> fromEmpty = ReallocationService.getClientStoreOptions(
+      new List<Id>()
+    );
+    Test.stopTest();
+
+    Assert.isTrue(fromNull.isEmpty(), 'Expected empty list when saIds is null');
+    Assert.isTrue(
+      fromEmpty.isEmpty(),
+      'Expected empty list when saIds is empty'
+    );
+  }
+
+  @IsTest
+  static void getClientStoreOptionsMapsStoreToOption() {
+    User__c saParis = [SELECT Id FROM User__c WHERE Name = 'Sa Paris' LIMIT 1];
+    Store__c paris = [
+      SELECT Id, Name
+      FROM Store__c
+      WHERE Name = 'Paris'
+      LIMIT 1
+    ];
+
+    Test.startTest();
+    List<ReallocationService.Option> options = ReallocationService.getClientStoreOptions(
+      new List<Id>{ saParis.Id }
+    );
+    Test.stopTest();
+
+    Assert.isFalse(options.isEmpty(), 'Expected at least one option');
+    Boolean foundParis = false;
+    for (ReallocationService.Option opt : options) {
+      if (opt.value == (String) paris.Id) {
+        foundParis = true;
+        Assert.areEqual(paris.Name, opt.label);
+      }
+    }
+    Assert.isTrue(foundParis, 'Expected Paris to be mapped in options');
+  }
 }

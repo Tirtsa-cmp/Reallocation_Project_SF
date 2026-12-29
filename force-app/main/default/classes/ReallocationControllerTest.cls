@@ -120,4 +120,82 @@ private class ReallocationControllerTest {
       'SA name should match Main_SA__r.Name'
     );
   }
+  @IsTest
+  static void getSegmentOptionsReturnsServiceOptions() {
+    List<ReallocationService.Option> options = ReallocationController.getSegmentOptions();
+
+    Assert.isFalse(options.isEmpty(), 'Segment options should not be empty');
+  }
+
+  @IsTest
+  static void getClientsWithFilterReturnsMatchingRow() {
+    User__c saParis = [SELECT Id FROM User__c WHERE Name = 'Sa Paris' LIMIT 1];
+    ClientFilter filter = new ClientFilter();
+    filter.segments = new List<String>{ 'Elite' };
+    filter.clientCountries = new List<String>{ 'FRA' };
+    filter.searchTerm = 'Client Paris';
+
+    Test.startTest();
+    ReallocationService.ClientPage page = ReallocationController.getClients(
+      new List<Id>{ saParis.Id },
+      filter,
+      null
+    );
+    Test.stopTest();
+
+    Assert.areEqual(1, page.rows.size(), 'Matching client should be returned');
+    Assert.areEqual('Elite', page.rows[0].segment);
+  }
+  @IsTest
+  static void getClientStoreOptionsReturnsEmptyWhenNoSas() {
+    Test.startTest();
+    List<ReallocationService.Option> nullResult = ReallocationController.getClientStoreOptions(
+      null
+    );
+    List<ReallocationService.Option> emptyResult = ReallocationController.getClientStoreOptions(
+      new List<Id>()
+    );
+    Test.stopTest();
+
+    Assert.isNotNull(nullResult, 'Should return an empty list, not null');
+    Assert.isTrue(
+      nullResult.isEmpty(),
+      'Null SA list should return no options'
+    );
+    Assert.isTrue(
+      emptyResult.isEmpty(),
+      'Empty SA list should return no options'
+    );
+  }
+
+  @IsTest
+  static void getClientStoreOptionsReturnsMatchingOptions() {
+    User__c saParis = [SELECT Id FROM User__c WHERE Name = 'Sa Paris' LIMIT 1];
+    Store__c paris = [
+      SELECT Id, Name
+      FROM Store__c
+      WHERE Name = 'Paris'
+      LIMIT 1
+    ];
+
+    Test.startTest();
+    List<ReallocationService.Option> options = ReallocationController.getClientStoreOptions(
+      new List<Id>{ saParis.Id }
+    );
+    Test.stopTest();
+
+    Assert.isFalse(options.isEmpty(), 'Expected at least one store option');
+    Boolean foundParis = false;
+    for (ReallocationService.Option opt : options) {
+      if (opt.value == String.valueOf(paris.Id)) {
+        foundParis = true;
+        Assert.areEqual(
+          paris.Name,
+          opt.label,
+          'Option label should match store name'
+        );
+      }
+    }
+    Assert.isTrue(foundParis, 'Expected Paris store option for Sa Paris');
+  }
 }
