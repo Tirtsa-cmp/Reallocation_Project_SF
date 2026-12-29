@@ -4,8 +4,8 @@
  * for LWC components. It never runs a query itself.
  */
 public with sharing class ReallocationService {
-  public static final Integer PAGE_SIZE = 50;
-
+  @TestVisible
+  private static final Integer PAGE_SIZE = 50;
   /**
    * @description One choice in a multiselect: what is displayed (label)
    * and what is sent back when it is selected (value).
@@ -161,6 +161,31 @@ public with sharing class ReallocationService {
       PicklistEntry entry : Account.Segment__c.getDescribe().getPicklistValues()
     ) {
       options.add(new Option(entry.getLabel(), entry.getValue()));
+    }
+    return options;
+  }
+
+  public static Map<String, String> getCountryLabels() {
+    Map<String, String> labelsByValue = new Map<String, String>();
+    for (
+      Schema.PicklistEntry entry : Store__c.Country__c.getDescribe()
+        .getPicklistValues()
+    ) {
+      if (entry.isActive()) {
+        labelsByValue.put(entry.getValue(), entry.getLabel());
+      }
+    }
+    return labelsByValue;
+  }
+
+  public static List<Option> getClientStoreOptions(List<Id> saIds) {
+    List<Option> options = new List<Option>();
+    if (saIds == null || saIds.isEmpty()) {
+      return options;
+    }
+
+    for (Store__c store : ReallocationSelector.getClientStores(saIds)) {
+      options.add(new Option(store.Name, (String) store.Id));
     }
     return options;
   }
